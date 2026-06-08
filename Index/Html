@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestionale Magazzino & Vendite</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --bg: #f1f5f9;
+      --card: #fff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    header h1 { font-size: 1.5rem; }
+    nav { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    nav button {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: #fff;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: background 0.2s;
+    }
+    nav button:hover, nav button.active {
+      background: rgba(255,255,255,0.3);
+    }
+    main {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .card h2 {
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      color: var(--primary);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    input, select {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.6rem 1.2rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: var(--bg); font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+    tr:hover { background: #f8fafc; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .stat-card {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 1.5rem;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .stat-card .value { font-size: 2rem; font-weight: 700; }
+    .stat-card .label { font-size: 0.9rem; opacity: 0.9; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-success { background: #dcfce7; color: #166534; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+    }
+    .order-items { margin: 1rem 0; }
+    .order-item {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .order-item select { flex: 2; min-width: 150px; }
+    .order-item input { flex: 1; min-width: 80px; }
+    @media (max-width: 600px) {
+      header { padding: 1rem; }
+      header h1 { font-size: 1.2rem; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📦 Gestionale</h1>
+  <nav>
+    <button class="active" data-section="dashboard">Dashboard</button>
+    <button data-section="prodotti">Prodotti</button>
+    <button data-section="clienti">Clienti</button>
+    <button data-section="ordini">Ordini</button>
+    <button data-section="fatture">Fatture</button>
+  </nav>
+</header>
+
+<main>
+  <section id="dashboard" class="section active">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="value" id="stat-prodotti">0</div>
+        <div class="label">Prodotti in Magazzino</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-clienti">0</div>
+        <div class="label">Clienti</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-ordini">0</div>
+        <div class="label">Ordini Totali</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-fatturato">€0</div>
+        <div class="label">Fatturato Totale (Ivato)</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1.5rem">
+      <h2>📊 Ultimi Ordini</h2>
+      <div id="ultimi-ordini"></div>
+    </div>
+  </section>
+
+  <section id="prodotti" class="section">
+    <div class="card">
+      <h2>➕ Aggiungi Prodotto</h2>
+      <form id="form-prodotto" class="form-grid">
+        <div><label>Nome Prodotto</label><input type="text" id="prod-nome" required></div>
+        <div><label>SKU / Codice</label><input type="text" id="prod-sku"></div>
+        <div><label>Prezzo (€) <small>(Imponibile)</small></label><input type="number" step="0.01" id="prod-prezzo" required></div>
+        <div><label>Quantità</label><input type="number" id="prod-qty" min="0" required></div>
+        <div style="display:flex;align-items:flex-end"><button type="submit" class="btn btn-primary">Aggiungi</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>📦 Inventario</h2>
+      <table>
+        <thead><tr><th>Nome</th><th>SKU</th><th>Prezzo (Imp.)</th><th>Quantità</th><th>Stato</th><th>Azioni</th></tr></thead>
+        <tbody id="table-prodotti"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="clienti" class="section">
+    <div class="card">
+      <h2>➕ Aggiungi Cliente</h2>
+      <form id="form-cliente" class="form-grid">
+        <div><label>Nome / Ragione Sociale</label><input type="text" id="cli-nome" required></div>
+        <div><label>Email</label><input type="email" id="cli-email"></div>
+        <div><label>Telefono</label><input type="tel" id="cli-tel"></div>
+        <div><label>P.IVA / CF</label><input type="text" id="cli-piva"></div>
+        <div><label>Indirizzo</label><input type="text" id="cli-indirizzo"></div>
+        <div style="display:flex;align-items:flex-end"><button type="submit" class="btn btn-primary">Aggiungi</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>👥 Lista Clienti</h2>
+      <table>
+        <thead><tr><th>Nome</th><th>Email</th><th>Telefono</th><th>P.IVA</th><th>Azioni</th></tr></thead>
+        <tbody id="table-clienti"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="ordini" class="section">
+    <div class="card">
+      <h2>➕ Nuovo Ordine</h2>
+      <form id="form-ordine">
+        <div class="form-grid">
+          <div><label>Cliente</label><select id="ord-cliente" required></select></div>
+          <div><label>Data</label><input type="date" id="ord-data" required></div>
+        </div>
+        <div class="order-items" id="order-items">
+          <label>Prodotti</label>
+        </div>
+        <button type="button" class="btn btn-sm" id="add-item" style="margin-bottom:1rem">+ Aggiungi Riga</button>
+        <div><button type="submit" class="btn btn-primary">Crea Ordine</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>📋 Lista Ordini</h2>
+      <table>
+        <thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Totale (Imp.)</th><th>Stato</th><th>Azioni</th></tr></thead>
+        <tbody id="table-ordini"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="fatture" class="section">
+    <div class="card">
+      <h2>🧾 Lista Fatture</h2>
+      <table>
+        <thead><tr><th>N° Fattura</th><th>Data</th><th>Cliente</th><th>Totale (Ivato)</th><th>Azioni</th></tr></thead>
+        <tbody id="table-fatture"></tbody>
+      </table>
+    </div>
+    <div class="card" id="fattura-preview" style="display:none">
+      <h2>Anteprima Fattura</h2>
+      <div id="fattura-content"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ========== DATA STORE ==========
+const store = {
+  prodotti: JSON.parse(localStorage.getItem('prodotti') || '[]'),
+  clienti: JSON.parse(localStorage.getItem('clienti') || '[]'),
+  ordini: JSON.parse(localStorage.getItem('ordini') || '[]'),
+  fatture: JSON.parse(localStorage.getItem('fatture') || '[]')
+};
+
+function save() {
+  localStorage.setItem('prodotti', JSON.stringify(store.prodotti));
+  localStorage.setItem('clienti', JSON.stringify(store.clienti));
+  localStorage.setItem('ordini', JSON.stringify(store.ordini));
+  localStorage.setItem('fatture', JSON.stringify(store.fatture));
+  updateDashboard(); // Aggiorna la dashboard ad ogni salvataggio dati
+}
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
+
+// ========== NAVIGATION ==========
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.section).classList.add('active');
+    if (btn.dataset.section === 'dashboard') updateDashboard();
+    if (btn.dataset.section === 'ordini') populateOrderForm();
+  });
+});
+
+// ========== PRODOTTI ==========
+document.getElementById('form-prodotto').addEventListener('submit', e => {
+  e.preventDefault();
+  store.prodotti.push({
+    id: genId(),
+    nome: document.getElementById('prod-nome').value,
+    sku: document.getElementById('prod-sku').value,
+    prezzo: parseFloat(document.getElementById('prod-prezzo').value),
+    qty: parseInt(document.getElementById('prod-qty').value)
+  });
+  save();
+  e.target.reset();
+  renderProdotti();
+});
+
+function renderProdotti() {
+  const tbody = document.getElementById('table-prodotti');
+  if (!store.prodotti.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Nessun prodotto</td></tr>';
+    return;
+  }
+  tbody.innerHTML = store.prodotti.map(p => `
+    <tr>
+      <td>${p.nome}</td>
+      <td>${p.sku || '-'}</td>
+      <td>€${p.prezzo.toFixed(2)}</td>
+      <td><input type="number" value="${p.qty}" min="0" style="width:80px" onchange="updateQty('${p.id}', this.value)"></td>
+      <td>${p.qty === 0 ? '<span class="badge badge-danger">Esaurito</span>' : p.qty < 10 ? '<span class="badge badge-warning">Basso</span>' : '<span class="badge badge-success">OK</span>'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteProdotto('${p.id}')">🗑</button></td>
+    </tr>
+  `).join('');
+}
+
+window.updateQty = (id, val) => {
+  const p = store.prodotti.find(x => x.id === id);
+  if (p) { p.qty = Math.max(0, parseInt(val) || 0); save(); renderProdotti(); }
+};
+
+window.deleteProdotto = id => {
+  if (confirm('Eliminare questo prodotto?')) {
+    store.prodotti = store.prodotti.filter(x => x.id !== id);
+    save();
+    renderProdotti();
+  }
+};
+
+// ========== CLIENTI ==========
+document.getElementById('form-cliente').addEventListener('submit', e => {
+  e.preventDefault();
+  store.clienti.push({
+    id: genId(),
+    nome: document.getElementById('cli-nome').value,
+    email: document.getElementById('cli-email').value,
+    tel: document.getElementById('cli-tel').value,
+    piva: document.getElementById('cli-piva').value,
+    indirizzo: document.getElementById('cli-indirizzo').value
+  });
+  save();
+  e.target.reset();
+  renderClienti();
+});
+
+function renderClienti() {
+  const tbody = document.getElementById('table-clienti');
+  if (!store.clienti.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Nessun cliente</td></tr>';
+    return;
+  }
+  tbody.innerHTML = store.clienti.map(c => `
+    <tr>
+      <td>${c.nome}</td>
+      <td>${c.email || '-'}</td>
+      <td>${c.tel || '-'}</td>
+      <td>${c.piva || '-'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteCliente('${c.id}')">🗑</button></td>
+    </tr>
+  `).join('');
+}
+
+window.deleteCliente = id => {
+  if (confirm('Eliminare questo cliente? Nota: Gli ordini passati manterranno i dati storici del cliente.')) {
+    store.clienti = store.clienti.filter(x => x.id !== id);
+    save();
+    renderClienti();
+  }
+};
+
+// ========== ORDINI ==========
+function populateOrderForm() {
+  const sel = document.getElementById('ord-cliente');
+  sel.innerHTML = '<option value="">-- Seleziona --</option>' + 
+    store.clienti.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+  document.getElementById('ord-data').valueAsDate = new Date();
+  document.getElementById('order-items').innerHTML = '<label>Prodotti</label>';
+  addOrderItem();
+}
+
+function addOrderItem() {
+  const div = document.createElement('div');
+  div.className = 'order-item';
+  div.innerHTML = `
+    <select class="item-prod" required><option value="">-- Prodotto --</option>${store.prodotti.map(p => `<option value="${p.id}" data-price="${p.prezzo}">${p.nome} (${p.qty} disp.)</option>`).join('')}</select>
+    <input type="number" class="item-qty" placeholder="Qtà" min="1" value="1" required>
+    <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+  `;
+  document.getElementById('order-items').appendChild(div);
+}
+
+document.getElementById('add-item').addEventListener('click', addOrderItem);
+
+document.getElementById('form-ordine').addEventListener('submit', e => {
+  e.preventDefault();
+  const clienteId = document.getElementById('ord-cliente').value;
+  const data = document.getElementById('ord-data').value;
+  
+  const clienteOrig = store.clienti.find(c => c.id === clienteId);
+  if (!clienteOrig) {
+    alert('Seleziona un cliente valido');
+    return;
+  }
+
+  const items = [];
+  let valid = true;
+  const rows = document.querySelectorAll('.order-item');
+
+  if (rows.length === 0) {
+    alert('Aggiungi almeno un prodotto all\'ordine');
+    return;
+  }
+
+  // Correzione Bug 2: Prima effettuiamo la verifica di disponibilità di TUTTI i prodotti inseriti
+  rows.forEach(row => {
+    const prodId = row.querySelector('.item-prod').value;
+    const qty = parseInt(row.querySelector('.item-qty').value) || 0;
+    
+    if (prodId && qty > 0) {
+      const prod = store.prodotti.find(p => p.id === prodId);
+      if (prod) {
+        if (prod.qty < qty) {
+          alert(`Quantità insufficiente per "${prod.nome}". Disponibili: ${prod.qty}`);
+          valid = false;
+        }
+        items.push({ prodId, nome: prod.nome, qty, prezzo: prod.prezzo });
+      }
+    }
+  });
+
+  if (!valid) return; // Blocca la creazione se anche un solo prodotto è insufficiente
+  if (items.length === 0) {
+    alert('Seleziona almeno un prodotto valido con quantità maggiore di 0');
+    return;
+  }
+
+  // Se tutto è valido, procediamo a scalare le quantità dal magazzino
+  items.forEach(item => {
+    const prod = store.prodotti.find(p => p.id === item.prodId);
+    if (prod) prod.qty -= item.qty;
+  });
+  
+  const totale = items.reduce((sum, i) => sum + i.qty * i.prezzo, 0);
+  
+  // Ottimizzazione 3: Snapshot del cliente per preservare lo storico in caso di eliminazione anagrafica
+  store.ordini.push({
+    id: genId(),
+    numero: store.ordini.length + 1,
+    clienteId,
+    clienteSnapshot: {
+      nome: clienteOrig.nome,
+      indirizzo: clienteOrig.indirizzo || '',
+      piva: clienteOrig.piva || ''
+    },
+    data,
+    items,
+    totale,
+    stato: 'confermato'
+  });
+  
+  save();
+  e.target.reset();
+  populateOrderForm();
+  renderOrdini();
+  renderProdotti();
+});
+
+function renderOrdini() {
+  const tbody = document.getElementById('table-ordini');
+  if (!store.ordini.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Nessun ordine</td></tr>';
+    return;
+  }
+  tbody.innerHTML = store.ordini.map(o => {
+    const nomeCliente = o.clienteSnapshot?.nome || store.clienti.find(c => c.id === o.clienteId)?.nome || 'Cliente Eliminato';
+    const hasFattura = store.fatture.some(f => f.ordineId === o.id);
+    return `
+      <tr>
+        <td>#${o.numero}</td>
+        <td>${o.data}</td>
+        <td>${nomeCliente}</td>
+        <td>€${o.totale.toFixed(2)}</td>
+        <td>${hasFattura ? '<span class="badge badge-success">Fatturato</span>' : '<span class="badge badge-warning">Da fatturare</span>'}</td>
+        <td>
+          ${!hasFattura ? `<button class="btn btn-success btn-sm" onclick="generaFattura('${o.id}')">📄 Fattura</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="deleteOrdine('${o.id}')">🗑</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+window.deleteOrdine = id => {
+  if (confirm('Eliminare questo ordine? Nota: Se è presente una fattura per questo ordine, rimarrà registrata.')) {
+    store.ordini = store.ordini.filter(x => x.id !== id);
+    save();
+    renderOrdini();
+  }
+};
+
+// ========== FATTURE ==========
+window.generaFattura = ordineId => {
+  const ordine = store.ordini.find(o => o.id === ordineId);
+  if (!ordine) return;
+  
+  store.fatture.push({
+    id: genId(),
+    numero: store.fatture.length + 1,
+    ordineId,
+    data: new Date().toISOString().split('T')[0],
+    clienteId: ordine.clienteId,
+    clienteSnapshot: ordine.clienteSnapshot, // Passiamo i dati del cliente storicizzati
+    items: ordine.items,
+    totale: ordine.totale
+  });
+  
+  save();
+  renderOrdini();
+  renderFatture();
+};
+
+function renderFatture() {
+  const tbody = document.getElementById('table-fatture');
+  if (!store.fatture.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Nessuna fattura</td></tr>';
+    return;
+  }
+  tbody.innerHTML = store.fatture.map(f => {
+    const nomeCliente = f.clienteSnapshot?.nome || store.clienti.find(c => c.id === f.clienteId)?.nome || 'Cliente Eliminato';
+    const totaleIvato = f.totale * 1.22;
+    return `
+      <tr>
+        <td>FT-${String(f.numero).padStart(4, '0')}</td>
+        <td>${f.data}</td>
+        <td>${nomeCliente}</td>
+        <td>€${totaleIvato.toFixed(2)}</td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="viewFattura('${f.id}')">👁 Vedi</button>
+          <button class="btn btn-sm" onclick="printFattura('${f.id}')">🖨</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+window.viewFattura = id => {
+  const f = store.fatture.find(x => x.id === id);
+  if (!f) return;
+  
+  // Recupera i dati del cliente dallo snapshot per non perdere informazioni
+  const clienteNome = f.clienteSnapshot?.nome || store.clienti.find(c => c.id === f.clienteId)?.nome || 'Cliente Eliminato';
+  const clienteIndirizzo = f.clienteSnapshot?.indirizzo || store.clienti.find(c => c.id === f.clienteId)?.indirizzo || '';
+  const clientePiva = f.clienteSnapshot?.piva || store.clienti.find(c => c.id === f.clienteId)?.piva || '';
+  
+  document.getElementById('fattura-content').innerHTML = `
+    <div style="border:1px solid var(--border);padding:2rem;border-radius:8px;background:#fff">
+      <div style="display:flex;justify-content:space-between;margin-bottom:2rem">
+        <div><strong>FATTURA N° FT-${String(f.numero).padStart(4, '0')}</strong><br>Data: ${f.data}</div>
+        <div style="text-align:right"><strong>La Tua Azienda S.r.l.</strong><br>Via Example 123<br>P.IVA 12345678901</div>
+      </div>
+      <div style="margin-bottom:2rem;padding:1rem;background:var(--bg);border-radius:6px">
+        <strong>Intestato a:</strong><br>
+        ${clienteNome}<br>
+        ${clienteIndirizzo}<br>
+        ${clientePiva ? 'P.IVA / CF: ' + clientePiva : ''}
+      </div>
+      <table style="margin:0; width:100%">
+        <thead><tr><th>Descrizione</th><th>Qtà</th><th>Prezzo Unit.</th><th>Totale</th></tr></thead>
+        <tbody>
+          ${f.items.map(i => `<tr><td>${i.nome}</td><td>${i.qty}</td><td>€${i.prezzo.toFixed(2)}</td><td>€${(i.qty * i.prezzo).toFixed(2)}</td></tr>`).join('')}
+        </tbody>
+        <tfoot>
+          <tr><td colspan="3" style="text-align:right;padding-top:1.5rem"><strong>Imponibile</strong></td><td style="padding-top:1.5rem">€${f.totale.toFixed(2)}</td></tr>
+          <tr><td colspan="3" style="text-align:right"><strong>IVA 22%</strong></td><td>€${(f.totale * 0.22).toFixed(2)}</td></tr>
+          <tr><td colspan="3" style="text-align:right"><strong>TOTALE FATTURA</strong></td><td><strong>€${(f.totale * 1.22).toFixed(2)}</strong></td></tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+  document.getElementById('fattura-preview').style.display = 'block';
+};
+
+window.printFattura = id => {
+  viewFattura(id);
+  setTimeout(() => window.print(), 100);
+};
+
+// ========== DASHBOARD ==========
+function updateDashboard() {
+  document.getElementById('stat-prodotti').textContent = store.prodotti.reduce((sum, p) => sum + p.qty, 0);
+  document.getElementById('stat-clienti').textContent = store.clienti.length;
+  document.getElementById('stat-ordini').textContent = store.ordini.length;
+  
+  const fatturato = store.fatture.reduce((sum, f) => sum + f.totale * 1.22, 0);
+  document.getElementById('stat-fatturato').textContent = '€' + fatturato.toFixed(2);
+  
+  const ultimi = store.ordini.slice(-5).reverse();
+  document.getElementById('ultimi-ordini').innerHTML = ultimi.length ? `
+    <table>
+      <thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Totale (Imp.)</th></tr></thead>
+      <tbody>${ultimi.map(o => {
+        const nomeCliente = o.clienteSnapshot?.nome || store.clienti.find(x => x.id === o.clienteId)?.nome || 'Cliente Eliminato';
+        return `<tr><td>#${o.numero}</td><td>${o.data}</td><td>${nomeCliente}</td><td>€${o.totale.toFixed(2)}</td></tr>`;
+      }).join('')}</tbody>
+    </table>
+  ` : '<p class="empty-state">Nessun ordine recente</p>';
+}
+
+// ========== INIT ==========
+renderProdotti();
+renderClienti();
+renderOrdini();
+renderFatture();
+updateDashboard();
+</script>
+
+</body>
+</html>
